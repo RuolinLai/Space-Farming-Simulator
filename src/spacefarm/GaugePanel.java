@@ -3,6 +3,7 @@ package spacefarm;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.geom.*;
+import java.util.function.DoubleFunction;
 
 /**
  * A vertical or horizontal resource gauge with label, value, and colour coding.
@@ -13,6 +14,7 @@ public class GaugePanel extends JPanel {
     private String unit;
     private boolean vertical;
     private Color barColor = Theme.ACCENT_GREEN;
+    private DoubleFunction<String> formatter;
 
     public GaugePanel(String label, String unit, boolean vertical) {
         this.label    = label;
@@ -30,6 +32,13 @@ public class GaugePanel extends JPanel {
     }
 
     public void setBarColor(Color c) { this.barColor = c; repaint(); }
+
+    /** Show the value in real units (e.g. "170 L") instead of a percentage. */
+    public void setFormatter(DoubleFunction<String> f) { this.formatter = f; repaint(); }
+
+    private String valueText() {
+        return formatter != null ? formatter.apply(value) : String.format("%.0f%s", value * 100, unit);
+    }
 
     @Override
     protected void paintComponent(Graphics g) {
@@ -66,7 +75,7 @@ public class GaugePanel extends JPanel {
         }
 
         // Value
-        String valStr = String.format("%.0f%%", value * 100);
+        String valStr = valueText();
         g2.setFont(Theme.FONT_VALUE);
         g2.setColor(barColor);
         FontMetrics fv = g2.getFontMetrics();
@@ -87,7 +96,7 @@ public class GaugePanel extends JPanel {
         g2.setColor(Theme.TEXT_SECONDARY);
         g2.drawString(label, 0, textY);
 
-        String valStr = String.format("%.0f%s", value * 100, unit);
+        String valStr = valueText();
         g2.setFont(Theme.FONT_VALUE);
         FontMetrics fv = g2.getFontMetrics();
         g2.setColor(barColor);

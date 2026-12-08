@@ -7,10 +7,11 @@ if not exist out mkdir out
 
 echo Compiling...
 dir /s /b src\*.java > sources.txt
-javac -d out -sourcepath src @sources.txt
+javac -encoding UTF-8 -d out -sourcepath src @sources.txt
+set BUILD=%errorlevel%
 del sources.txt
 
-if %errorlevel% neq 0 (
+if %BUILD% neq 0 (
     echo Build FAILED.
     pause
     exit /b 1

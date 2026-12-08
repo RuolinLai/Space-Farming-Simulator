@@ -1,0 +1,17 @@
+# Build output
+out/
+out-test/
+*.class
+sources.txt
+test-sources.txt
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+
+# Packaged JAR (build with build-jar.bat / build-jar.sh)
+build/
+dist/

@@ -10,6 +10,7 @@ public class MissionConfig {
     public int resourceEfficiency  = 50;   // reduces water/nutrient consumption
     public int automationLevel     = 50;   // how aggressively auto-refill triggers
     public int riskTolerance       = 50;   // low = safer thresholds, high = aggressive
+    public int missionDays         = 20;   // planned mission length (simulated days)
 
     // Derived at mission start
     public double waterConsumptionRate() {

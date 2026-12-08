@@ -9,7 +9,7 @@ public final class GuideDialog {
 
     public static void show(Window owner) {
         JDialog d = new JDialog(owner, "How to Play — Space Farm", Dialog.ModalityType.APPLICATION_MODAL);
-        d.setSize(600, 690);
+        UiKit.fitToScreen(d, 620, 780);
         d.setLocationRelativeTo(owner);
 
         JPanel root = new JPanel(new BorderLayout(0, 12));
@@ -68,7 +68,9 @@ public final class GuideDialog {
             </style></head><body>
 
             <h2>Goal</h2>
-            <p>Keep your plants alive. When growth hits 100%%, you harvest food.</p>
+            <p>Keep the plants alive until the mission ends. Every time growth hits 100%%
+            you harvest food. Your grade (A&ndash;F) is how much food you grew.</p>
+            <p class="dim">Space = pause &nbsp;&middot;&nbsp; 1 / 2 / 3 = speed 1&times; / 2&times; / 4&times;</p>
 
             <h2>Watch the top bar</h2>
             <p><span class="ok">Green</span> = fine &nbsp;&middot;&nbsp;
@@ -78,9 +80,11 @@ public final class GuideDialog {
 
             <h2>What to press</h2>
             <table>
-              <tr><td>O&#8322; above 80%%</td>           <td>&rarr; <b>Collect Oxygen</b></td></tr>
-              <tr><td>CO&#8322; above 55%%</td>          <td>&rarr; <b>Vent CO&#8322;</b></td></tr>
-              <tr><td>Water / Nutrients below 25%%</td>  <td>&rarr; <b>Refill Water</b> / <b>Dose Nutrients</b></td></tr>
+              <tr><td>O&#8322; above 24.5%%</td>           <td>&rarr; <b>Collect O&#8322;</b></td></tr>
+              <tr><td>O&#8322; below 18%%</td>             <td>&rarr; <b>Make O&#8322;</b></td></tr>
+              <tr><td>CO&#8322; above 2,750 ppm</td>       <td>&rarr; <b>Vent CO&#8322;</b></td></tr>
+              <tr><td>Water below 50 L</td>               <td>&rarr; <b>Refill Water</b></td></tr>
+              <tr><td>Nutrients below 0.6 mS/cm</td>      <td>&rarr; <b>Dose Nutrients</b></td></tr>
               <tr><td>Device below 40%% or red button</td><td>&rarr; <b>Repair</b> it</td></tr>
             </table>
 
@@ -89,6 +93,7 @@ public final class GuideDialog {
               <li>In Earth's shadow the lights get dimmer, so plants grow slower. That's normal.</li>
               <li>CO&#8322; keeps rising or it's getting hot? <b>Repair the recycler.</b></li>
               <li>Pump broken = plants get no water, even if the tank is full.</li>
+              <li>More plants isn't always better: the crew only breathe out so much CO&#8322;.</li>
             </ul>
 
             <p class="dim">&darr; Scroll down for the science behind it.</p>
@@ -113,8 +118,14 @@ public final class GuideDialog {
             of CO&#8322; inside the leaf), and it's a fire hazard. Extra O&#8322; is stored in tanks for later.</p>
 
             <h3>CO&#8322;: not too little, not too much</h3>
-            <p class="dim">Plants need CO&#8322; to grow, but too much is toxic for crew and plants.
-            On a real station, machines called <b>CO&#8322; scrubbers</b> clean it out of the air. That's the recycler here.</p>
+            <p class="dim">Plants need CO&#8322; to grow; growth is fastest up to about 1,500 ppm (Earth's air has ~420 ppm).
+            Above ~4,000 ppm it becomes toxic for crew and plants. On a real station, <b>CO&#8322; scrubbers</b>
+            clean it out of the air. That's the recycler here. In a sealed station the crew's breath is the plants'
+            only CO&#8322; source, so too many plants run short.</p>
+
+            <h3>Making oxygen from water</h3>
+            <p class="dim">Electricity can split water into hydrogen and oxygen (<b>electrolysis</b>: 2H&#8322;O &rarr; 2H&#8322; + O&#8322;).
+            The ISS makes most of its oxygen this way. It costs water and power, so use it when O&#8322; runs low.</p>
 
             <h3>Day and night in orbit</h3>
             <p class="dim">The ISS circles Earth every ~90 minutes (36 seconds in this game), so it gets about
@@ -123,6 +134,14 @@ public final class GuideDialog {
             <h3>Temperature</h3>
             <p class="dim">Plants like 18&ndash;27&deg;C. Sunlight heats the station and the cooling loop
             carries the heat away. Without it the cabin overheats.</p>
+
+            <h3>The units on screen</h3>
+            <ul>
+              <li><b>ppm</b> (parts per million): how much CO&#8322; is in the air.</li>
+              <li><b>O&#8322; %%</b>: share of the air that is oxygen. Earth air is 21%%.</li>
+              <li><b>mS/cm (EC)</b>: electrical conductivity of the nutrient solution. More dissolved minerals = higher EC.</li>
+              <li><b>&micro;mol/m&sup2;/s (PPFD)</b>: how much light usable for photosynthesis hits the leaves.</li>
+            </ul>
 
             <h3>Space hazards</h3>
             <p class="dim"><b>Solar flares</b> are bursts of radiation from the Sun that damage cells and electronics.

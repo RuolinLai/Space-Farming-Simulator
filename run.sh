@@ -6,7 +6,7 @@ echo "=== Space Farm Simulator Build ==="
 mkdir -p out
 
 echo "Compiling..."
-javac -d out -sourcepath src $(find src -name "*.java")
+javac -encoding UTF-8 -d out -sourcepath src $(find src -name "*.java")
 
 if [ $? -ne 0 ]; then
     echo "Build FAILED."

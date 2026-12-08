@@ -12,6 +12,9 @@ import java.util.*;
  *   recycler  : scrubs CO₂, recovers some O₂, regulates cabin temperature
  *   pump      : moves water/nutrient solution from the reservoir to the roots
  *   lights    : powered by solar panels in sunlight, by the battery in eclipse
+ *
+ * Display units (ppm, litres, kWh …) are handled by {@link Units}; the engine
+ * itself has no dependency on Swing so it can be unit-tested headless.
  */
 public class SimulationEngine {
 
@@ -44,6 +47,15 @@ public class SimulationEngine {
     public double missionDays = 0;
     public boolean isInSunlight = true;
 
+    public static final int TICKS_PER_DAY = 240;
+
+    // ── Mission outcome / statistics ─────────────────────────────────────────
+    public boolean missionComplete = false;  // reached the planned duration
+    private double healthSum = 0;            // for average crop health
+    private double co2AvailSum = 0;          // how often CO₂ limited photosynthesis
+    private double lightSum = 0;
+    private long redAlertTicks = 0;
+
     // Real ISS orbit ≈ 90 min; we compress one orbit into 36 s for playability
     private static final double ORBIT_SPEED_DEG_PER_TICK = 1.0;
     private static final double SUNLIT_FRACTION = 0.6;      // 60% of the orbit in sunlight
@@ -60,6 +72,11 @@ public class SimulationEngine {
     private static final double AUTO_REFILL_MAX     = 0.0015; // at 100% automation
     private static final double MANUAL_REFILL       = 0.20;
     private static final double DELAYED_REFILL      = 0.08;  // during Earth comms delay
+    private static final double ELECTROLYSIS_WATER  = 0.06;  // water split per press
+    private static final double ELECTROLYSIS_O2     = 0.10;
+    private static final double ELECTROLYSIS_POWER  = 0.08;
+    private static final int    FLARE_TICKS         = 150;   // 15 s
+    private static final int    SUPPLY_DELAY_TICKS  = 300;   // 30 s
 
     // ── Flags ────────────────────────────────────────────────────────────────
     public boolean pumpFailed = false;
@@ -67,32 +84,70 @@ public class SimulationEngine {
     public boolean lightFailed = false;
     public boolean radiationEvent = false;
     public boolean supplyDelayActive = false;
+    private int radiationTicksLeft = 0;
+    private int supplyDelayTicksLeft = 0;
 
     // ── Random Events ────────────────────────────────────────────────────────
-    private final Random rng = new Random();
-    private int nextEventIn = 300 + rng.nextInt(400);
+    private final Random rng;
+    private final boolean randomEvents;
+    private int nextEventIn;
     private int eventCooldown = 0;
 
     private final MissionConfig cfg;
     private final List<String> eventLog = new ArrayList<>();
 
     public SimulationEngine(MissionConfig cfg) {
-        this.cfg = cfg;
+        this(cfg, new Random(), true);
     }
 
-    // ── Main tick (called every 100ms) ───────────────────────────────────────
+    /** For tests: fixed random seed, and random events can be switched off. */
+    SimulationEngine(MissionConfig cfg, Random rng, boolean randomEvents) {
+        this.cfg = cfg;
+        this.rng = rng;
+        this.randomEvents = randomEvents;
+        this.nextEventIn = 300 + rng.nextInt(400);
+    }
+
+    /** True once the crop has died or the planned mission duration is reached. */
+    public boolean isMissionOver() {
+        return !cropAlive || missionComplete;
+    }
+
+    // ── Main tick (called every 100 ms of simulated time) ────────────────────
     public void tick() {
-        if (!cropAlive) return;
+        if (isMissionOver()) return;
         missionTick++;
-        missionDays = missionTick / 240.0; // 240 ticks ≈ 1 simulated day
+        missionDays = missionTick / (double) TICKS_PER_DAY;
 
         updateOrbit();
         updateDevices();
         updateResources();
         updateCrops();
-        triggerRandomEvents();
+        updateEventTimers();
+        if (randomEvents) triggerRandomEvents();
         autoRefill();
         clampAll();
+
+        healthSum += cropHealth;
+        co2AvailSum += co2Availability();
+        lightSum += lightLevel;
+        if (AlertSystem.overallLevel(AlertSystem.evaluate(this)) == AlertSystem.AlertLevel.RED) redAlertTicks++;
+
+        if (cropAlive && missionTick >= (long) cfg.missionDays * TICKS_PER_DAY) {
+            missionComplete = true;
+            log("MISSION COMPLETE — " + cfg.missionDays + " days survived");
+        }
+    }
+
+    private void updateEventTimers() {
+        if (radiationEvent && --radiationTicksLeft <= 0) {
+            radiationEvent = false;
+            log("Solar flare over — radiation back to normal");
+        }
+        if (supplyDelayActive && --supplyDelayTicksLeft <= 0) {
+            supplyDelayActive = false;
+            log("Earth comms restored — full refills available");
+        }
     }
 
     // ── Orbital light cycle ──────────────────────────────────────────────────
@@ -143,8 +198,8 @@ public class SimulationEngine {
         return recyclerFailed ? 0.0 : Math.sqrt(airRecyclerHealth);
     }
 
-    /** Photosynthesis slows down when there is little CO₂ to fix. */
-    private double co2Availability() {
+    /** Photosynthesis slows down when there is little CO₂ to fix (saturates at 1,500 ppm). */
+    public double co2Availability() {
         return Math.min(1.0, co2 / 0.3);
     }
 
@@ -199,9 +254,9 @@ public class SimulationEngine {
         double supplyStress   = pumpFailed ? 0.2 : 0.6 + 0.4 * pumpDelivery(); // roots dry out without the pump
         double tempStress     = (temperature < 15 || temperature > 30) ? 0.4
                               : (temperature < 18 || temperature > 27) ? 0.75 : 1.0;
-        double co2Stress      = (co2 < 0.1 || co2 > 0.8) ? 0.3 : 1.0;
-        double o2Stress       = oxygen > 0.85 ? 0.7     // photorespiration: high O₂ inhibits photosynthesis
-                              : oxygen < 0.10 ? 0.5 : 1.0;
+        double co2Stress      = (co2 < 0.04 || co2 > 0.8) ? 0.3 : 1.0;   // <200 ppm starving, >4000 ppm toxic
+        double o2Stress       = oxygen > 0.85 ? 0.7     // >25% O₂: photorespiration inhibits photosynthesis
+                              : oxygen < 0.10 ? 0.5 : 1.0;  // <16% O₂: roots and crew suffocate
         double lightStress    = lightLevel < 0.2 ? lightLevel / 0.2 : 1.0;
         double radStress      = radiationEvent ? 0.5 + 0.3 * cfg.cropType.stressResistance : 1.0;
 
@@ -233,7 +288,7 @@ public class SimulationEngine {
     }
 
     private void handleDeath() {
-        if (!cropAlive) return;
+        if (isMissionOver()) return;
         cropAlive = false;
         cropGrowth = 0.0;
         cropHealth = 0.0;
@@ -253,12 +308,8 @@ public class SimulationEngine {
 
         int roll = rng.nextInt(10);
         if (roll == 0) {
-            radiationEvent = true;
+            triggerSolarFlare();
             eventCooldown = 150;
-            log("SOLAR FLARE detected — radiation elevated for 15s");
-            javax.swing.Timer t = new javax.swing.Timer(15000, e -> radiationEvent = false);
-            t.setRepeats(false);
-            t.start();
         } else if (roll == 1) {
             double target = rng.nextDouble();
             if (target < 0.33) {
@@ -272,15 +323,23 @@ public class SimulationEngine {
                 log("Micrometeorite hit! Light system damaged.");
             }
         } else if (roll == 2) {
-            supplyDelayActive = true;
-            log("Earth comms delay — manual refills reduced for 30s");
-            javax.swing.Timer t = new javax.swing.Timer(30000, e -> supplyDelayActive = false);
-            t.setRepeats(false);
-            t.start();
+            triggerSupplyDelay();
         } else if (roll == 3) {
             co2 = Math.min(1.0, co2 + 0.15);
             log("CO₂ spike — scrubber partially offline");
         }
+    }
+
+    void triggerSolarFlare() {
+        radiationEvent = true;
+        radiationTicksLeft = FLARE_TICKS;
+        log("SOLAR FLARE detected — radiation elevated for 15s");
+    }
+
+    void triggerSupplyDelay() {
+        supplyDelayActive = true;
+        supplyDelayTicksLeft = SUPPLY_DELAY_TICKS;
+        log("Earth comms delay — manual refills reduced for 30s");
     }
 
     // ── Auto-refill (based on automation level) ──────────────────────────────
@@ -298,19 +357,19 @@ public class SimulationEngine {
     }
 
     public void manualRefillWater() {
-        if (!cropAlive) return;
+        if (isMissionOver()) return;
         water = Math.min(1.0, water + refillAmount());
         log(supplyDelayActive ? "Water top-up (reduced — resupply delayed)" : "Manual water top-up");
     }
 
     public void manualRefillNutrients() {
-        if (!cropAlive) return;
+        if (isMissionOver()) return;
         nutrients = Math.min(1.0, nutrients + refillAmount());
         log(supplyDelayActive ? "Nutrient dosing (reduced — resupply delayed)" : "Manual nutrient dosing");
     }
 
     public void ventCO2() {
-        if (!cropAlive) return;
+        if (isMissionOver()) return;
         co2 = Math.max(0.0, co2 - 0.15);
         log("CO₂ vented");
     }
@@ -320,7 +379,7 @@ public class SimulationEngine {
      * tanks, and vent whatever doesn't fit overboard.
      */
     public void collectOxygen() {
-        if (!cropAlive) return;
+        if (isMissionOver()) return;
         double amount = Math.min(0.20, Math.max(0, oxygen - 0.30));
         if (amount <= 0.001) {
             log("Cabin O₂ too low to collect");
@@ -330,15 +389,78 @@ public class SimulationEngine {
         oxygen -= amount;
         oxygenReserve += stored;
         if (stored >= amount - 0.001) {
-            log(String.format("Stored %.0f%% O₂ in reserve tanks", amount * 100));
+            log("Stored " + Units.o2Tank(amount) + " O₂ in reserve tanks");
         } else {
-            log(String.format("O₂ tanks full — stored %.0f%%, vented %.0f%% overboard",
-                    stored * 100, (amount - stored) * 100));
+            log("O₂ tanks full — stored " + Units.o2Tank(stored) + ", vented "
+                    + Units.o2Tank(amount - stored) + " overboard");
         }
     }
 
+    /**
+     * Electrolysis: split water into H₂ and O₂ (2H₂O → 2H₂ + O₂). Costs water and
+     * battery power, the way the ISS Oxygen Generation System works.
+     */
+    public void makeOxygen() {
+        if (isMissionOver()) return;
+        if (batteryLevel < ELECTROLYSIS_POWER + 0.05) {
+            log("Electrolysis needs power — battery too low");
+            return;
+        }
+        if (water < ELECTROLYSIS_WATER + 0.05) {
+            log("Electrolysis needs water — tank too low");
+            return;
+        }
+        water        -= ELECTROLYSIS_WATER;
+        batteryLevel -= ELECTROLYSIS_POWER;
+        oxygen        = Math.min(1.0, oxygen + ELECTROLYSIS_O2);
+        log("Electrolysis: water split into O₂ (+" + String.format("%.1f", ELECTROLYSIS_O2 * Units.O2_RANGE_PCT)
+                + "% O₂)");
+    }
+
+    // ── Score ────────────────────────────────────────────────────────────────
+    public double averageHealth() {
+        return missionTick == 0 ? 1.0 : healthSum / missionTick;
+    }
+
+    /** Share of mission time spent with at least one RED alert (0–1). */
+    public double redAlertShare() {
+        return missionTick == 0 ? 0.0 : (double) redAlertTicks / missionTick;
+    }
+
+    /**
+     * Yield compared with a well-run farm over the same time: perfect health,
+     * plenty of CO₂ and the normal day/eclipse light pattern (~90% average light).
+     */
+    public double efficiency() {
+        double harvestsPossible = missionTick * 0.009 * (cfg.growthSpeed / 100.0) * 0.9;
+        double ideal = harvestsPossible * cfg.cropCount * cfg.yieldPerHarvest;
+        return ideal <= 0 ? 0 : Math.min(1.0, totalYield / ideal);
+    }
+
+    /** One practical suggestion based on what cost the most yield. */
+    public String improvementTip() {
+        if (!cropAlive)
+            return "Watch the Life Support Monitor and react to RED alerts before crop health collapses.";
+        double n = Math.max(1, missionTick);
+        if (averageHealth() < 0.8)
+            return "Crops were often stressed. Keep water, nutrients, CO₂ and temperature in range.";
+        if (co2AvailSum / n < 0.7)
+            return "Growth was limited by CO₂: the crew can't breathe out enough for this many plants. "
+                 + "Try fewer plants or a slower growth speed.";
+        if (lightSum / n < 0.75)
+            return "Growth was limited by light. Repair the lights early; fewer plants also drain the battery less at night.";
+        return "Great management. Try a harder setup: more plants, faster growth or less automation.";
+    }
+
+    /** Letter grade: F if the crop died, otherwise based on efficiency. */
+    public String grade() {
+        if (!cropAlive) return "F";
+        double e = efficiency();
+        return e >= 0.80 ? "A" : e >= 0.65 ? "B" : e >= 0.50 ? "C" : e >= 0.35 ? "D" : "F";
+    }
+
     public void repairPump() {
-        if (!cropAlive) return;
+        if (isMissionOver()) return;
         if (pumpFailed) {
             pumpFailed = false;
             pumpHealth = 0.70;
@@ -350,7 +472,7 @@ public class SimulationEngine {
     }
 
     public void repairRecycler() {
-        if (!cropAlive) return;
+        if (isMissionOver()) return;
         if (recyclerFailed) {
             recyclerFailed = false;
             airRecyclerHealth = 0.70;
@@ -362,7 +484,7 @@ public class SimulationEngine {
     }
 
     public void repairLight() {
-        if (!cropAlive) return;
+        if (isMissionOver()) return;
         if (lightFailed) {
             lightFailed = false;
             lightSystemHealth = 0.70;

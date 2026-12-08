@@ -5,12 +5,14 @@ import java.awt.*;
 import java.awt.geom.*;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.function.DoubleFunction;
 
 public class SparklinePanel extends JPanel {
     private static final int HISTORY = 120;
     private final Deque<Double> data = new ArrayDeque<>();
     private Color lineColor;
     private String label;
+    private DoubleFunction<String> formatter = v -> String.format("%.0f%%", v * 100);
 
     public SparklinePanel(String label, Color lineColor) {
         this.label     = label;
@@ -18,6 +20,9 @@ public class SparklinePanel extends JPanel {
         setOpaque(false);
         setPreferredSize(new Dimension(200, 62));
     }
+
+    /** Format the latest reading in real units. */
+    public void setFormatter(DoubleFunction<String> f) { this.formatter = f; }
 
     public void addValue(double v) {
         data.addLast(Math.max(0, Math.min(1, v)));
@@ -79,7 +84,7 @@ public class SparklinePanel extends JPanel {
         g2.setFont(Theme.FONT_VALUE);
 
         // Last value
-        String last = String.format("%.0f%%", arr[n-1] * 100);
+        String last = formatter.apply(arr[n-1]);
         FontMetrics fm = g2.getFontMetrics();
         g2.setColor(lineColor);
         g2.drawString(last, w - fm.stringWidth(last) - 2, h - 5);

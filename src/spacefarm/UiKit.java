@@ -26,6 +26,47 @@ public final class UiKit {
             BorderFactory.createEmptyBorder(4, 8, 4, 8)));
     }
 
+    // ── Small-screen support ─────────────────────────────────────────────────
+    /** Size a window to (w, h) but never larger than the usable screen area. */
+    public static void fitToScreen(Window win, int w, int h) {
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        win.setSize(Math.min(w, screen.width), Math.min(h, screen.height));
+        win.setLocationRelativeTo(null);
+    }
+
+    /**
+     * Wrap content so it stretches to fill the window, and scrolls instead of
+     * being cut off when the window is smaller than the content needs.
+     */
+    public static JScrollPane fitOrScroll(JComponent content) {
+        JPanel holder = new ScrollableHolder(content);
+        JScrollPane sp = scroll(holder);
+        sp.setBorder(null);
+        sp.getViewport().setBackground(Theme.BG_DARK);
+        sp.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        sp.getHorizontalScrollBar().setPreferredSize(new Dimension(0, 8));
+        sp.getHorizontalScrollBar().setUI(darkBarUI());
+        return sp;
+    }
+
+    private static class ScrollableHolder extends JPanel implements Scrollable {
+        ScrollableHolder(JComponent content) {
+            super(new BorderLayout());
+            setOpaque(false);
+            add(content, BorderLayout.CENTER);
+        }
+        public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+        public int getScrollableUnitIncrement(Rectangle r, int o, int d) { return 16; }
+        public int getScrollableBlockIncrement(Rectangle r, int o, int d) { return 120; }
+        // Stretch to the viewport when it is big enough, otherwise keep the preferred size and scroll.
+        public boolean getScrollableTracksViewportWidth() {
+            return getParent() instanceof JViewport vp && vp.getWidth() >= getPreferredSize().width;
+        }
+        public boolean getScrollableTracksViewportHeight() {
+            return getParent() instanceof JViewport vp && vp.getHeight() >= getPreferredSize().height;
+        }
+    }
+
     // ── Card panel ───────────────────────────────────────────────────────────
     public static class Card extends JPanel {
         public Card(String title, Icons.Glyph glyph, int gap) {
@@ -67,6 +108,7 @@ public final class UiKit {
             setContentAreaFilled(false);
             setBorderPainted(false);
             setFocusPainted(false);
+            setFocusable(false);   // keyboard shortcuts (Space) go to the window, not the last clicked button
             setOpaque(false);
             setRolloverEnabled(true);
             setIconTextGap(8);
@@ -129,7 +171,9 @@ public final class UiKit {
         s.setFocusable(false);
         s.setUI(new BasicSliderUI(s) {
             @Override public void paintFocus(Graphics g) {}
-            @Override protected Dimension getThumbSize() { return new Dimension(18, 18); }
+            // The thumb rect includes room for the glow ring: Swing only repaints this rect while
+            // dragging, so anything drawn outside it would be left behind as a trail.
+            @Override protected Dimension getThumbSize() { return new Dimension(24, 24); }
 
             @Override public void paintTrack(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -149,17 +193,20 @@ public final class UiKit {
             @Override public void paintThumb(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                int x = thumbRect.x, y = thumbRect.y + (thumbRect.height - 18) / 2;
+                int x = thumbRect.x + (thumbRect.width - 24) / 2;
+                int y = thumbRect.y + (thumbRect.height - 24) / 2;
                 g2.setColor(Theme.alpha(Theme.ACCENT_BLUE, 60));
-                g2.fillOval(x - 3, y - 3, 24, 24);
+                g2.fillOval(x, y, 24, 24);
                 g2.setColor(Theme.TEXT_PRIMARY);
-                g2.fillOval(x, y, 18, 18);
+                g2.fillOval(x + 3, y + 3, 18, 18);
                 g2.setColor(Theme.ACCENT_BLUE);
                 g2.setStroke(new BasicStroke(3f));
-                g2.drawOval(x + 1, y + 1, 16, 16);
+                g2.drawOval(x + 4, y + 4, 16, 16);
                 g2.dispose();
             }
         });
+        // The filled part of the track changes too, so repaint the whole slider on every change
+        s.addChangeListener(e -> s.repaint());
         return s;
     }
 
@@ -172,7 +219,12 @@ public final class UiKit {
         JScrollBar bar = sp.getVerticalScrollBar();
         bar.setPreferredSize(new Dimension(8, 0));
         bar.setUnitIncrement(12);
-        bar.setUI(new BasicScrollBarUI() {
+        bar.setUI(darkBarUI());
+        return sp;
+    }
+
+    private static BasicScrollBarUI darkBarUI() {
+        return new BasicScrollBarUI() {
             @Override protected void configureScrollBarColors() {
                 thumbColor = Theme.BORDER;
                 trackColor = Theme.GAUGE_BG;
@@ -196,7 +248,6 @@ public final class UiKit {
                 b.setPreferredSize(new Dimension(0, 0));
                 return b;
             }
-        });
-        return sp;
+        };
     }
 }

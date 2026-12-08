@@ -12,7 +12,7 @@ public final class Icons {
 
     public enum Glyph {
         BARS, WRENCH, DROP, FLASK, BUBBLES, WIND, CHART, SPROUT, ORBIT,
-        THERMOMETER, GEAR, BATTERY, ALERT, LOG, ROCKET, BOLT, SUN, MOON, HEX, ARROW_LEFT, HELP
+        THERMOMETER, GEAR, BATTERY, ALERT, LOG, ROCKET, BOLT, SUN, MOON, HEX, ARROW_LEFT, HELP, PAUSE, PLAY
     }
 
     private Icons() {}
@@ -204,6 +204,15 @@ public final class Icons {
                         if (i == 0) p.moveTo(px, py); else p.lineTo(px, py);
                     }
                     p.closePath();
+                    g.fill(p);
+                }
+                case PAUSE -> {
+                    g.fill(new RoundRectangle2D.Double(3.5, 2.5, 3.2, 11, 1.2, 1.2));
+                    g.fill(new RoundRectangle2D.Double(9.3, 2.5, 3.2, 11, 1.2, 1.2));
+                }
+                case PLAY -> {
+                    Path2D p = new Path2D.Double();
+                    p.moveTo(4.5, 2.5); p.lineTo(13, 8); p.lineTo(4.5, 13.5); p.closePath();
                     g.fill(p);
                 }
                 case HELP -> {
