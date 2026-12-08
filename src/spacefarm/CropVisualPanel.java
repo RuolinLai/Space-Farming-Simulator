@@ -74,7 +74,7 @@ public class CropVisualPanel extends JPanel {
             // Bottom info
             g2.setFont(Theme.FONT_SMALL);
             g2.setColor(Theme.ACCENT_RED);
-            g2.drawString(cropType.icon + " " + cropType.displayName + " [DEAD]", 8, h - 8);
+            g2.drawString(cropType.displayName + " [DEAD]", 10, h - 8);
             return;
         }
 
@@ -119,14 +119,15 @@ public class CropVisualPanel extends JPanel {
         }
 
         // Growth progress bar at bottom
-        g2.setFont(Theme.FONT_SMALL);
-        g2.setColor(Theme.TEXT_SECONDARY);
-        g2.drawString(cropType.icon + " " + cropType.displayName, 8, h - 8);
+        g2.setFont(Theme.FONT_LABEL);
+        g2.setColor(Theme.TEXT_PRIMARY);
+        g2.drawString(cropType.displayName, 10, h - 8);
+        g2.setFont(Theme.FONT_VALUE);
 
         String hStr = "×" + harvests;
         FontMetrics fm = g2.getFontMetrics();
         g2.setColor(Theme.ACCENT_YELLOW);
-        g2.drawString(hStr, w - fm.stringWidth(hStr) - 8, h - 8);
+        g2.drawString(hStr, w - fm.stringWidth(hStr) - 10, h - 8);
 
         // Growth bar
         int barY = h - 22, barW = (int)(w * 0.5), barH = 6;
@@ -137,8 +138,9 @@ public class CropVisualPanel extends JPanel {
         g2.fillRoundRect(barX, barY, (int)(barW * growth), barH, 3, 3);
         g2.setColor(Theme.BORDER);
         g2.drawRoundRect(barX, barY, barW, barH, 3, 3);
+        g2.setFont(Theme.FONT_LABEL);
         g2.setColor(Theme.TEXT_SECONDARY);
-        g2.drawString(String.format("%.0f%%", growth * 100), barX + barW + 4, barY + 8);
+        g2.drawString(String.format("%.0f%%", growth * 100), barX + barW + 6, barY + 8);
     }
 
     private Color healthyGreen(double health) {

@@ -21,7 +21,7 @@ public class MissionDesignScreen extends JFrame {
     public MissionDesignScreen() {
         setTitle("SPACE FARM SIMULATOR — Mission Design");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(900, 680);
+        setSize(1040, 720);
         setLocationRelativeTo(null);
         setResizable(false);
         getContentPane().setBackground(Theme.BG_DARK);
@@ -36,7 +36,7 @@ public class MissionDesignScreen extends JFrame {
     private void buildUI() {
         JPanel root = new JPanel(new BorderLayout(0, 0));
         root.setBackground(Theme.BG_DARK);
-        root.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+        root.setBorder(BorderFactory.createEmptyBorder(22, 26, 20, 26));
         setContentPane(root);
 
         root.add(buildHeader(), BorderLayout.NORTH);
@@ -55,55 +55,62 @@ public class MissionDesignScreen extends JFrame {
         JPanel p = new JPanel(new BorderLayout());
         p.setOpaque(false);
 
-        JLabel title = new JLabel("⚡ MISSION DESIGN — Closed-Loop Agriculture Module");
+        JLabel title = new JLabel("MISSION DESIGN — Closed-Loop Agriculture Module");
         title.setFont(Theme.FONT_TITLE);
         title.setForeground(Theme.ACCENT_BLUE);
+        title.setIcon(Icons.of(Icons.Glyph.BOLT, Theme.ACCENT_BLUE, 24));
+        title.setIconTextGap(8);
         p.add(title, BorderLayout.WEST);
 
+        UiKit.FlatButton help = new UiKit.FlatButton("How to Play",
+            Icons.of(Icons.Glyph.HELP, Theme.ACCENT_BLUE, 16), Theme.ACCENT_BLUE);
+        help.addActionListener(e -> GuideDialog.show(this));
+        JPanel helpWrap = new JPanel(new GridBagLayout());
+        helpWrap.setOpaque(false);
+        helpWrap.add(help);
+        p.add(helpWrap, BorderLayout.EAST);
+
         JLabel sub = new JLabel("Configure your space farm before launch");
-        sub.setFont(Theme.FONT_SMALL);
+        sub.setFont(Theme.FONT_BODY);
+        sub.setBorder(BorderFactory.createEmptyBorder(4, 34, 0, 0));
         sub.setForeground(Theme.TEXT_SECONDARY);
         p.add(sub, BorderLayout.SOUTH);
         return p;
     }
 
     private JPanel buildCropPanel() {
-        JPanel p = card("🌱 CROP SELECTION");
+        JPanel p = card("CROP SELECTION", Icons.Glyph.SPROUT);
 
         cropButtonPanel = new JPanel(new GridLayout(3, 2, 10, 10));
         cropButtonPanel.setOpaque(false);
 
         for (CropType ct : CropType.values()) {
-            JButton btn = makeCropButton(ct);
+            UiKit.FlatButton btn = makeCropButton(ct);
             cropButtonPanel.add(btn);
         }
         p.add(cropButtonPanel, BorderLayout.CENTER);
 
         cropDesc = new JTextArea();
         cropDesc.setEditable(false);
-        cropDesc.setFont(Theme.FONT_SMALL);
-        cropDesc.setForeground(Theme.TEXT_SECONDARY);
+        cropDesc.setFont(Theme.FONT_MONO);
+        cropDesc.setForeground(Theme.TEXT_PRIMARY);
         cropDesc.setBackground(Theme.GAUGE_BG);
-        cropDesc.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        cropDesc.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
         cropDesc.setLineWrap(true);
         cropDesc.setWrapStyleWord(true);
         updateCropDesc();
 
-        JScrollPane sp = new JScrollPane(cropDesc);
-        sp.setBorder(BorderFactory.createLineBorder(Theme.BORDER));
-        sp.setPreferredSize(new Dimension(0, 90));
+        JScrollPane sp = UiKit.scroll(cropDesc);
+        sp.setPreferredSize(new Dimension(0, 120));
         p.add(sp, BorderLayout.SOUTH);
         return p;
     }
 
-    private JButton makeCropButton(CropType ct) {
-        JButton btn = new JButton(ct.icon + " " + ct.displayName);
-        btn.setFont(Theme.FONT_BODY);
-        btn.setBackground(ct == selectedCrop ? Theme.ACCENT_BLUE.darker() : Theme.BG_CARD);
-        btn.setForeground(ct == selectedCrop ? Color.WHITE : Theme.TEXT_SECONDARY);
-        btn.setBorder(BorderFactory.createLineBorder(ct == selectedCrop ? Theme.ACCENT_BLUE : Theme.BORDER));
-        btn.setFocusPainted(false);
-        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+    private UiKit.FlatButton makeCropButton(CropType ct) {
+        UiKit.FlatButton btn = new UiKit.FlatButton(ct.displayName, Icons.crop(ct, 18), Theme.ACCENT_BLUE);
+        btn.setFont(Theme.FONT_HEADER);
+        btn.setIconTextGap(10);
+        btn.setSelected(ct == selectedCrop);
         btn.addActionListener(e -> {
             selectedCrop = ct;
             config.cropType = ct;
@@ -117,19 +124,14 @@ public class MissionDesignScreen extends JFrame {
         Component[] comps = cropButtonPanel.getComponents();
         CropType[] types = CropType.values();
         for (int i = 0; i < comps.length; i++) {
-            JButton b = (JButton) comps[i];
-            CropType ct = types[i];
-            boolean sel = ct == selectedCrop;
-            b.setBackground(sel ? Theme.ACCENT_BLUE.darker() : Theme.BG_CARD);
-            b.setForeground(sel ? Color.WHITE : Theme.TEXT_SECONDARY);
-            b.setBorder(BorderFactory.createLineBorder(sel ? Theme.ACCENT_BLUE : Theme.BORDER));
+            ((UiKit.FlatButton) comps[i]).setSelected(types[i] == selectedCrop);
         }
     }
 
     private void updateCropDesc() {
         CropType ct = selectedCrop;
         cropDesc.setText(
-            ct.icon + " " + ct.displayName + "\n" +
+            ct.displayName + "\n" +
             ct.description + "\n\n" +
             String.format("Water: %.1fx  |  Nutrients: %.1fx  |  O₂ Output: %.1fx\n" +
                           "CO₂ Use: %.1fx  |  Stress Resistance: %.0f%%",
@@ -139,7 +141,7 @@ public class MissionDesignScreen extends JFrame {
     }
 
     private JPanel buildSliderPanel() {
-        JPanel p = card("⚙️ MISSION PARAMETERS");
+        JPanel p = card("MISSION PARAMETERS", Icons.Glyph.GEAR);
 
         JPanel sliders = new JPanel();
         sliders.setLayout(new BoxLayout(sliders, BoxLayout.Y_AXIS));
@@ -185,24 +187,19 @@ public class MissionDesignScreen extends JFrame {
     }
 
     private JPanel buildFooter() {
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JPanel p = new JPanel(new FlowLayout(FlowLayout.RIGHT, 16, 0));
         p.setOpaque(false);
 
         JLabel note = new JLabel("Configure your mission above, then launch the simulation.");
-        note.setFont(Theme.FONT_SMALL);
+        note.setFont(Theme.FONT_BODY);
         note.setForeground(Theme.TEXT_SECONDARY);
         p.add(note);
 
-        JButton launch = new JButton("🚀  LAUNCH MISSION");
+        UiKit.FlatButton launch = new UiKit.FlatButton("LAUNCH MISSION",
+            Icons.of(Icons.Glyph.ROCKET, Theme.BG_DARK, 18), Theme.ACCENT_GREEN).primary();
+        launch.setIconTextGap(10);
         launch.setFont(Theme.FONT_HEADER);
-        launch.setBackground(Theme.ACCENT_GREEN.darker());
-        launch.setForeground(Color.WHITE);
-        launch.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(Theme.ACCENT_GREEN),
-            BorderFactory.createEmptyBorder(10, 24, 10, 24)
-        ));
-        launch.setFocusPainted(false);
-        launch.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        launch.setBorder(BorderFactory.createEmptyBorder(11, 26, 11, 26));
         launch.addActionListener(e -> {
             config.cropType            = selectedCrop;
             config.cropCount           = sliderCropCount.getValue();
@@ -220,32 +217,19 @@ public class MissionDesignScreen extends JFrame {
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
-    private JPanel card(String title) {
-        JPanel p = new JPanel(new BorderLayout(0, 10));
-        p.setBackground(Theme.BG_PANEL);
-        p.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(Theme.BORDER),
-            BorderFactory.createEmptyBorder(14, 14, 14, 14)
-        ));
-        JLabel t = new JLabel(title);
-        t.setFont(Theme.FONT_HEADER);
-        t.setForeground(Theme.ACCENT_BLUE);
-        t.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
-        p.add(t, BorderLayout.NORTH);
-        return p;
+    private JPanel card(String title, Icons.Glyph glyph) {
+        return new UiKit.Card(title, glyph, 14);
     }
 
     private JSlider makeSlider(int min, int max, int val) {
-        JSlider s = new JSlider(min, max, val);
-        s.setOpaque(false);
-        s.setForeground(Theme.ACCENT_BLUE);
-        return s;
+        return UiKit.slider(min, max, val);
     }
 
     private JLabel sliderLabel(String text) {
         JLabel l = new JLabel(text);
         l.setFont(Theme.FONT_BODY);
         l.setForeground(Theme.TEXT_PRIMARY);
+        l.setBorder(BorderFactory.createEmptyBorder(0, 2, 0, 0));
         return l;
     }
 }

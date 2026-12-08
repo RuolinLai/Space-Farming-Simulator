@@ -39,6 +39,11 @@ public class MissionConfig {
         return 0.35 - (riskTolerance - 50) / 400.0;
     }
 
+    /** Battery drain per tick during eclipse: more plants need more grow lights. */
+    public double lightingPowerDraw() {
+        return 0.0015 + 0.00004 * cropCount;
+    }
+
     public double stressThreshold() {
         return 0.20 + (1.0 - cropType.stressResistance) * 0.15;
     }

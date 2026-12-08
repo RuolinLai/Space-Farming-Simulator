@@ -1,4 +1,4 @@
-# 🚀 Space Farm Simulator
+# Space Farm Simulator
 ### Closed-Loop Agriculture Module — Space Edition
 
 ## Overview
@@ -38,8 +38,8 @@ Configure your space farm strategy here:
 - **Plant Count** — number of hydroponic slots (5–80 plants)
 - **Growth Speed** — growth rate multiplier
 - **Resource Efficiency** — water/nutrient recycling efficiency
-- **Automation Level** — aggressiveness of automatic resupply
-- **Risk Tolerance** — alert trigger threshold
+- **Automation Level** — how fast water/nutrients are topped up automatically (below 10% = off)
+- **Risk Tolerance** — how low resources may fall before automation refills them
 
 ### Screen 2 — Control Room
 
@@ -47,7 +47,7 @@ The main real-time simulation interface, divided into three columns.
 
 **Left Column: Resource Management**
 - 4 vertical gauges: Water / Nutrients / O₂ / CO₂
-- Manual controls: add water, fertilize, vent CO₂
+- Manual controls: add water, dose nutrients, collect O₂, vent CO₂
 - Real-time telemetry sparklines
 
 **Center Column: Core Systems**
@@ -62,25 +62,56 @@ The main real-time simulation interface, divided into three columns.
 - Three-level life support alert system (GREEN / YELLOW / RED)
 - Mission event log
 
-## System Coupling
+## How It Works
+
+> In the game, press **How to Play** (top right of Mission Design, bottom right of the Control Room) for the full guide. The simulation pauses while the guide is open.
+
+### The closed loop
 
 ```
-Plant photosynthesis: consumes CO₂ + H₂O + nutrients → produces O₂ + growth
-Pump failure → stops water/nutrient supply → plants stop growing
-Circulation failure → O₂ cannot be recycled → risk of low oxygen in cabin
-CO₂ too low → plants starve → growth stops
-O₂ too high → fire risk
-During eclipse → relies on battery → artificial lighting weakens → photosynthesis rate drops
+Crew      : O₂ → CO₂                                  (always)
+Plants    : CO₂ + water + nutrients + light → O₂ + food (photosynthesis)
+Recycler  : scrubs CO₂, recovers some O₂, runs the cooling loop
+Pump      : carries water/nutrient solution from the tank to the roots
+Lights    : solar-powered in sunlight, battery-powered (75%) in eclipse
 ```
 
-## Random Events
+### Crop health and growth
+
+Every tick each environmental factor produces a stress multiplier (1.0 = fine). Crop health drifts toward their product; growth only happens while health > 30%. At 100% growth the crop is harvested automatically (yield = health × plant count). Health below 5% kills the crop.
+
+| Factor | Hurts the plants when… |
+|---|---|
+| Water / nutrients | below the stress threshold (~22%, lower for hardier crops) |
+| Pump | worn, or failed (roots cut off even if the tank is full) |
+| Temperature | outside 18–27 °C (badly outside 15–30 °C) |
+| CO₂ | below 10% (starvation) or above 80% (toxic) |
+| O₂ | above 85% (photorespiration) or below 10% |
+| Light | below 20% (failed lights or flat battery during eclipse) |
+| Solar flare | while active |
+
+### What the player does
+
+| Situation | Action |
+|---|---|
+| O₂ above ~80% | **Collect Oxygen** – stores it in the reserve tanks (vents overboard if full). Tanks release O₂ automatically below 25%. |
+| CO₂ rising | **Vent CO₂**; if it keeps rising, repair the recycler |
+| Water / nutrients low | **Refill Water / Dose Nutrients** (automation also tops them up) |
+| Device below ~40% or failed | **Repair** – broken devices come back at 70%, working ones gain 30% |
+| Cabin overheating | Repair the recycler (it runs the cooling loop) |
+
+### Orbit and power
+
+One orbit takes 36 s: 60% in sunlight (lights at full power, battery charging) and 40% in Earth's shadow (lights on battery at 75%). Battery drain grows with plant count, so very large farms can run the battery flat before sunrise.
+
+### Random events
 
 | Event | Effect |
 |------|------|
-| ☢️ Solar Flare | Radiation rises, crops are stressed, equipment ages faster |
-| 💥 Micrometeorite | Randomly damages a piece of equipment |
-| 📡 Earth Comms Delay | Simulates supply delay |
-| 🫁 CO₂ Spike | CO₂ spikes suddenly, circulator partially fails |
+| Solar Flare | 15 s: plants stressed, devices wear 3× faster, cabin warms |
+| Micrometeorite | One device loses 30% health |
+| Earth Comms Delay | 30 s: manual refills give 8% instead of 20% |
+| CO₂ Spike | CO₂ jumps by 15% |
 
 ## File Structure
 
@@ -97,7 +128,10 @@ src/spacefarm/
 ├── OrbitalClockPanel.java    — Orbital clock visualization
 ├── CropVisualPanel.java      — Plant growth visualization
 ├── MissionDesignScreen.java  — Screen 1
-└── ControlRoomScreen.java    — Screen 2
+├── ControlRoomScreen.java    — Screen 2
+├── GuideDialog.java          — In-game "How to Play" guide
+├── UiKit.java                — Self-painted dark-theme components (buttons, sliders, cards)
+└── Icons.java                — Vector icons drawn with Java2D
 ```
 
 ## License

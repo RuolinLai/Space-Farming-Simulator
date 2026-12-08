@@ -12,7 +12,7 @@ public class OrbitalClockPanel extends JPanel {
 
     public OrbitalClockPanel() {
         setOpaque(false);
-        setPreferredSize(new Dimension(160, 160));
+        setPreferredSize(new Dimension(180, 190));
     }
 
     public void update(double angleDeg, boolean sunlit, double days) {
@@ -28,8 +28,8 @@ public class OrbitalClockPanel extends JPanel {
         Graphics2D g2 = (Graphics2D) g;
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         int w = getWidth(), h = getHeight();
-        int cx = w / 2, cy = h / 2 - 10;
-        int r  = Math.min(w, h) / 2 - 20;
+        int r  = Math.max(20, Math.min(w / 2 - 20, (h - 50) / 2));
+        int cx = w / 2, cy = 10 + r;
 
         // Earth shadow arc (eclipse zone)
         g2.setColor(new Color(0, 0, 0, 80));
@@ -66,16 +66,17 @@ public class OrbitalClockPanel extends JPanel {
         g2.fillOval(sx - 4, sy - 4, 8, 8);
 
         // Phase label
-        g2.setFont(Theme.FONT_SMALL);
+        g2.setFont(Theme.FONT_LABEL);
         g2.setColor(inSunlight ? Theme.ACCENT_YELLOW : Theme.ACCENT_BLUE);
-        String phase = inSunlight ? "☀ SUNLIT" : "🌑 ECLIPSE";
+        String phase = inSunlight ? "SUNLIT" : "ECLIPSE";
         FontMetrics fm = g2.getFontMetrics();
-        g2.drawString(phase, (w - fm.stringWidth(phase)) / 2, cy + r + 18);
+        g2.drawString(phase, (w - fm.stringWidth(phase)) / 2, cy + r + 22);
 
         // Mission day
         g2.setFont(Theme.FONT_SMALL);
         g2.setColor(Theme.TEXT_SECONDARY);
+        fm = g2.getFontMetrics();
         String dayStr = String.format("Day %.1f", missionDays);
-        g2.drawString(dayStr, (w - fm.stringWidth(dayStr)) / 2, getHeight() - 4);
+        g2.drawString(dayStr, (w - fm.stringWidth(dayStr)) / 2, cy + r + 40);
     }
 }

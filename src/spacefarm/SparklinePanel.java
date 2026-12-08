@@ -16,7 +16,7 @@ public class SparklinePanel extends JPanel {
         this.label     = label;
         this.lineColor = lineColor;
         setOpaque(false);
-        setPreferredSize(new Dimension(200, 55));
+        setPreferredSize(new Dimension(200, 62));
     }
 
     public void addValue(double v) {
@@ -32,7 +32,7 @@ public class SparklinePanel extends JPanel {
         Graphics2D g2 = (Graphics2D) g;
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         int w = getWidth(), h = getHeight();
-        int pad = 20;
+        int pad = 22;
 
         // Background
         g2.setColor(Theme.GAUGE_BG);
@@ -73,9 +73,10 @@ public class SparklinePanel extends JPanel {
         }
 
         // Label
-        g2.setFont(Theme.FONT_SMALL);
+        g2.setFont(Theme.FONT_LABEL);
         g2.setColor(Theme.TEXT_SECONDARY);
         g2.drawString(label, 3, h - 5);
+        g2.setFont(Theme.FONT_VALUE);
 
         // Last value
         String last = String.format("%.0f%%", arr[n-1] * 100);

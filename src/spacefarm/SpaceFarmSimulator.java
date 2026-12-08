@@ -8,6 +8,7 @@ public class SpaceFarmSimulator {
             try {
                 UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
             } catch (Exception ignored) {}
+            UiKit.installDefaults();
             new MissionDesignScreen().setVisible(true);
         });
     }

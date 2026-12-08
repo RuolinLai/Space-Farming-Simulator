@@ -19,7 +19,7 @@ public class GaugePanel extends JPanel {
         this.unit     = unit;
         this.vertical = vertical;
         setOpaque(false);
-        if (vertical) setPreferredSize(new Dimension(70, 200));
+        if (vertical) setPreferredSize(new Dimension(70, 210));
         else          setPreferredSize(new Dimension(200, 40));
     }
 
@@ -43,67 +43,67 @@ public class GaugePanel extends JPanel {
     }
 
     private void paintVertical(Graphics2D g2, int w, int h) {
-        int barW = 24, barH = h - 50;
+        int barW = 28, barH = h - 56;
         int barX = (w - barW) / 2;
-        int barY = 10;
+        int barY = 8;
 
         // Track
         g2.setColor(Theme.GAUGE_BG);
-        g2.fillRoundRect(barX, barY, barW, barH, 6, 6);
+        g2.fillRoundRect(barX, barY, barW, barH, 10, 10);
         g2.setColor(Theme.BORDER);
-        g2.drawRoundRect(barX, barY, barW, barH, 6, 6);
+        g2.drawRoundRect(barX, barY, barW, barH, 10, 10);
 
         // Fill
         int fillH = (int) (barH * value);
         int fillY = barY + barH - fillH;
-        GradientPaint gp = new GradientPaint(barX, fillY, barColor.brighter(), barX, barY + barH, barColor.darker());
-        g2.setPaint(gp);
-        g2.fillRoundRect(barX, fillY, barW, fillH, 6, 6);
+        g2.setPaint(new GradientPaint(barX, fillY, barColor.brighter(), barX, barY + barH, barColor.darker()));
+        g2.fillRoundRect(barX + 2, fillY + 2, barW - 4, Math.max(0, fillH - 4), 8, 8);
 
         // Glow if critical
         if (value < 0.25) {
-            g2.setColor(new Color(255, 60, 60, 50));
-            g2.fillRoundRect(barX - 3, barY, barW + 6, barH, 8, 8);
+            g2.setColor(Theme.alpha(Theme.ACCENT_RED, 60));
+            g2.fillRoundRect(barX - 3, barY - 3, barW + 6, barH + 6, 12, 12);
         }
-
-        // Label
-        g2.setFont(Theme.FONT_SMALL);
-        g2.setColor(Theme.TEXT_SECONDARY);
-        FontMetrics fm = g2.getFontMetrics();
-        g2.drawString(label, (w - fm.stringWidth(label)) / 2, h - 22);
 
         // Value
         String valStr = String.format("%.0f%%", value * 100);
-        g2.setFont(Theme.FONT_BODY);
+        g2.setFont(Theme.FONT_VALUE);
         g2.setColor(barColor);
-        g2.drawString(valStr, (w - fm.stringWidth(valStr)) / 2, h - 6);
+        FontMetrics fv = g2.getFontMetrics();
+        g2.drawString(valStr, (w - fv.stringWidth(valStr)) / 2, barY + barH + 22);
+
+        // Label
+        g2.setFont(Theme.FONT_LABEL);
+        g2.setColor(Theme.TEXT_SECONDARY);
+        FontMetrics fl = g2.getFontMetrics();
+        g2.drawString(label, (w - fl.stringWidth(label)) / 2, barY + barH + 42);
     }
 
     private void paintHorizontal(Graphics2D g2, int w, int h) {
-        int trackH = 14, trackY = (h - trackH) / 2 - 5;
-        int labelH  = trackY - 2;
-
-        // Label
-        g2.setFont(Theme.FONT_SMALL);
+        // Caption row
+        g2.setFont(Theme.FONT_LABEL);
+        FontMetrics fl = g2.getFontMetrics();
+        int textY = fl.getAscent();
         g2.setColor(Theme.TEXT_SECONDARY);
-        g2.drawString(label, 0, labelH + 2);
+        g2.drawString(label, 0, textY);
 
-        // Value text
         String valStr = String.format("%.0f%s", value * 100, unit);
-        FontMetrics fm = g2.getFontMetrics(Theme.FONT_SMALL);
+        g2.setFont(Theme.FONT_VALUE);
+        FontMetrics fv = g2.getFontMetrics();
         g2.setColor(barColor);
-        g2.drawString(valStr, w - fm.stringWidth(valStr), labelH + 2);
+        g2.drawString(valStr, w - fv.stringWidth(valStr) - 1, textY);
 
-        // Track
+        // Track below the caption
+        int trackH = 10, trackY = textY + 8;
         g2.setColor(Theme.GAUGE_BG);
-        g2.fillRoundRect(0, trackY, w, trackH, 4, 4);
+        g2.fillRoundRect(0, trackY, w - 1, trackH, trackH, trackH);
         g2.setColor(Theme.BORDER);
-        g2.drawRoundRect(0, trackY, w, trackH, 4, 4);
+        g2.drawRoundRect(0, trackY, w - 1, trackH, trackH, trackH);
 
-        // Fill
-        int fillW = (int)(w * value);
-        GradientPaint gp = new GradientPaint(0, trackY, barColor.darker(), fillW, trackY, barColor.brighter());
-        g2.setPaint(gp);
-        if (fillW > 4) g2.fillRoundRect(0, trackY, fillW, trackH, 4, 4);
+        int fillW = (int) ((w - 1) * value);
+        if (fillW > 4) {
+            g2.setPaint(new GradientPaint(0, trackY, barColor.darker(), fillW, trackY, barColor.brighter()));
+            g2.fillRoundRect(0, trackY, fillW, trackH, trackH, trackH);
+        }
     }
 }

@@ -17,7 +17,7 @@ public class ControlRoomScreen extends JFrame {
     private SparklinePanel sparkWater, sparkO2, sparkCO2, sparkTemp;
 
     // Status labels
-    private JLabel lblTemp, lblLightLevel, lblCropGrowth, lblCropHealth;
+    private JLabel lblTemp, lblLightLevel, lblO2Tank, lblCropGrowth, lblCropHealth;
     private JLabel lblMissionStatus, lblOrbitPhase, lblHarvest;
 
     // Alert panel
@@ -29,7 +29,7 @@ public class ControlRoomScreen extends JFrame {
     private CropVisualPanel   cropVisual;
 
     // Device status buttons
-    private JButton btnRepairPump, btnRepairRecycler, btnRepairLight;
+    private UiKit.FlatButton btnRepairPump, btnRepairRecycler, btnRepairLight;
     private JButton btnRefillWater, btnRefillNutrients, btnVentCO2;
     private JButton btnCollectOxygen;
 
@@ -41,7 +41,8 @@ public class ControlRoomScreen extends JFrame {
         this.sim = new SimulationEngine(cfg);
         setTitle("SPACE FARM — Control Room  |  " + cfg.cropType.displayName + " × " + cfg.cropCount);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(1280, 820);
+        setSize(1360, 880);
+        setMinimumSize(new Dimension(1200, 800));
         setLocationRelativeTo(null);
         setResizable(true);
         getContentPane().setBackground(Theme.BG_DARK);
@@ -66,7 +67,9 @@ public class ControlRoomScreen extends JFrame {
         p.setOpaque(false);
         p.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
 
-        lblMissionStatus = label("⬢ CLOSED-LOOP AGRICULTURE MODULE — OPERATIONAL", Theme.ACCENT_GREEN, Theme.FONT_HEADER);
+        lblMissionStatus = label("CLOSED-LOOP AGRICULTURE MODULE — OPERATIONAL", Theme.ACCENT_GREEN, Theme.FONT_TITLE.deriveFont(20f));
+        lblMissionStatus.setIcon(Icons.of(Icons.Glyph.HEX, Theme.ACCENT_GREEN, 20));
+        lblMissionStatus.setIconTextGap(8);
         p.add(lblMissionStatus, BorderLayout.WEST);
 
         alertPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
@@ -92,7 +95,7 @@ public class ControlRoomScreen extends JFrame {
         col.setOpaque(false);
 
         // Vertical gauges row
-        JPanel gaugeRow = card("📊 RESOURCE LEVELS");
+        JPanel gaugeRow = card("RESOURCE LEVELS", Icons.Glyph.BARS);
         JPanel gauges = new JPanel(new GridLayout(1, 4, 6, 0));
         gauges.setOpaque(false);
         gaugeWater     = new GaugePanel("WATER",     "%", true);
@@ -111,18 +114,18 @@ public class ControlRoomScreen extends JFrame {
         col.add(Box.createVerticalStrut(8));
 
         // Manual controls
-        JPanel ctrl = card("🔧 MANUAL CONTROLS");
+        JPanel ctrl = card("MANUAL CONTROLS", Icons.Glyph.WRENCH);
 
-        JPanel btns = new JPanel(new GridLayout(4, 1, 0, 6));
+        JPanel btns = new JPanel(new GridLayout(2, 2, 8, 8));
         btns.setOpaque(false);
 
-        btnRefillWater     = ctrlButton("💧 Refill Water", Theme.ACCENT_BLUE);
+        btnRefillWater     = ctrlButton("Refill Water", Icons.Glyph.DROP, Theme.ACCENT_BLUE);
 
-        btnRefillNutrients = ctrlButton("🧪 Dose Nutrients", Theme.ACCENT_PURPLE);
+        btnRefillNutrients = ctrlButton("Dose Nutrients", Icons.Glyph.FLASK, Theme.ACCENT_PURPLE);
 
-        btnCollectOxygen   = ctrlButton("🫧 Collect Oxygen", Theme.ACCENT_GREEN);
+        btnCollectOxygen   = ctrlButton("Collect Oxygen", Icons.Glyph.BUBBLES, Theme.ACCENT_GREEN);
 
-        btnVentCO2         = ctrlButton("🌬️ Vent CO₂", Theme.ACCENT_ORANGE);
+        btnVentCO2         = ctrlButton("Vent CO₂", Icons.Glyph.WIND, Theme.ACCENT_ORANGE);
 
 
         btnRefillWater.addActionListener(e ->
@@ -146,10 +149,11 @@ public class ControlRoomScreen extends JFrame {
 
         ctrl.add(btns, BorderLayout.CENTER);
         col.add(ctrl);
+        col.add(Box.createVerticalStrut(8));
 
 
         // Sparklines
-        JPanel sparks = card("📈 TELEMETRY");
+        JPanel sparks = card("TELEMETRY", Icons.Glyph.CHART);
         JPanel sg = new JPanel(new GridLayout(4, 1, 0, 4));
         sg.setOpaque(false);
         sparkWater = new SparklinePanel("H₂O",  Theme.ACCENT_BLUE);
@@ -170,7 +174,7 @@ public class ControlRoomScreen extends JFrame {
         col.setOpaque(false);
 
         // Crop visual
-        JPanel cropCard = card("🌱 HYDROPONIC MODULE");
+        JPanel cropCard = card("HYDROPONIC MODULE", Icons.Glyph.SPROUT);
         cropVisual = new CropVisualPanel();
         cropVisual.setAlignmentX(Component.CENTER_ALIGNMENT);
         cropCard.add(cropVisual, BorderLayout.CENTER);
@@ -188,25 +192,27 @@ public class ControlRoomScreen extends JFrame {
         col.add(Box.createVerticalStrut(8));
 
         // Orbital clock
-        JPanel orbitCard = card("🛸 ORBITAL LIGHT CYCLE");
+        JPanel orbitCard = card("ORBITAL LIGHT CYCLE", Icons.Glyph.ORBIT);
         orbitalClock = new OrbitalClockPanel();
         orbitalClock.setAlignmentX(Component.CENTER_ALIGNMENT);
         JPanel oc = new JPanel(new BorderLayout());
         oc.setOpaque(false);
         oc.add(orbitalClock, BorderLayout.CENTER);
         lblOrbitPhase = label("Phase: Sunlit  |  Light: 80%", Theme.ACCENT_YELLOW, Theme.FONT_SMALL);
+        lblOrbitPhase.setHorizontalAlignment(SwingConstants.CENTER);
         oc.add(lblOrbitPhase, BorderLayout.SOUTH);
         orbitCard.add(oc, BorderLayout.CENTER);
         col.add(orbitCard);
         col.add(Box.createVerticalStrut(8));
 
         // Temp & light row
-        JPanel env = card("🌡️ ENVIRONMENT");
-        JPanel envGrid = new JPanel(new GridLayout(2, 1, 0, 6));
+        JPanel env = card("ENVIRONMENT", Icons.Glyph.THERMOMETER);
+        JPanel envGrid = new JPanel(new GridLayout(3, 1, 0, 6));
         envGrid.setOpaque(false);
-        lblTemp       = label("Temperature: 22.0°C  ✓", Theme.ACCENT_GREEN, Theme.FONT_BODY);
+        lblTemp       = label("Temperature: 22.0°C  OK", Theme.ACCENT_GREEN, Theme.FONT_BODY);
         lblLightLevel = label("Light Intensity: 80%",   Theme.ACCENT_YELLOW, Theme.FONT_BODY);
-        envGrid.add(lblTemp); envGrid.add(lblLightLevel);
+        lblO2Tank     = label("O₂ Reserve Tanks: 30%", Theme.ACCENT_BLUE, Theme.FONT_BODY);
+        envGrid.add(lblTemp); envGrid.add(lblLightLevel); envGrid.add(lblO2Tank);
         env.add(envGrid, BorderLayout.CENTER);
         col.add(env);
 
@@ -220,20 +226,20 @@ public class ControlRoomScreen extends JFrame {
         col.setOpaque(false);
 
         // System devices
-        JPanel devCard = card("⚙️ SYSTEM DEVICES");
+        JPanel devCard = card("SYSTEM DEVICES", Icons.Glyph.GEAR);
         JPanel devGrid = new JPanel(new GridLayout(3, 1, 0, 8));
         devGrid.setOpaque(false);
 
         gaugePump     = new GaugePanel("PUMP",     "%", false);
         gaugeRecycler = new GaugePanel("RECYCLER", "%", false);
         gaugeLight    = new GaugePanel("LIGHTS",   "%", false);
-        gaugePump.setPreferredSize(new Dimension(0, 40));
-        gaugeRecycler.setPreferredSize(new Dimension(0, 40));
-        gaugeLight.setPreferredSize(new Dimension(0, 40));
+        gaugePump.setPreferredSize(new Dimension(0, 42));
+        gaugeRecycler.setPreferredSize(new Dimension(0, 42));
+        gaugeLight.setPreferredSize(new Dimension(0, 42));
 
-        btnRepairPump     = ctrlButton("🔧 Repair Pump",     Theme.ACCENT_ORANGE);
-        btnRepairRecycler = ctrlButton("🔧 Repair Recycler", Theme.ACCENT_ORANGE);
-        btnRepairLight    = ctrlButton("🔧 Repair Lights",   Theme.ACCENT_ORANGE);
+        btnRepairPump     = ctrlButton("Repair Pump",     Icons.Glyph.WRENCH, Theme.ACCENT_ORANGE);
+        btnRepairRecycler = ctrlButton("Repair Recycler", Icons.Glyph.WRENCH, Theme.ACCENT_ORANGE);
+        btnRepairLight    = ctrlButton("Repair Lights",   Icons.Glyph.WRENCH, Theme.ACCENT_ORANGE);
         btnRepairPump.addActionListener(e     -> sim.repairPump());
         btnRepairRecycler.addActionListener(e -> sim.repairRecycler());
         btnRepairLight.addActionListener(e    -> sim.repairLight());
@@ -246,22 +252,22 @@ public class ControlRoomScreen extends JFrame {
         col.add(Box.createVerticalStrut(8));
 
         // Battery
-        JPanel batCard = card("🔋 POWER RESERVE");
+        JPanel batCard = card("POWER RESERVE", Icons.Glyph.BATTERY);
         gaugeBattery = new GaugePanel("BATTERY", "%", false);
-        gaugeBattery.setPreferredSize(new Dimension(0, 40));
+        gaugeBattery.setPreferredSize(new Dimension(0, 42));
         batCard.add(gaugeBattery, BorderLayout.CENTER);
         col.add(batCard);
         col.add(Box.createVerticalStrut(8));
 
         // Alert system
-        JPanel alertCard = card("🚨 LIFE SUPPORT MONITOR");
+        JPanel alertCard = card("LIFE SUPPORT MONITOR", Icons.Glyph.ALERT);
         alertCard.setPreferredSize(new Dimension(0, 160));
         JPanel alertList = new JPanel();
         alertList.setLayout(new BoxLayout(alertList, BoxLayout.Y_AXIS));
         alertList.setOpaque(false);
         // placeholder
         alertList.setName("ALERTLIST");
-        JScrollPane alertScroll = new JScrollPane(alertList);
+        JScrollPane alertScroll = UiKit.scroll(alertList);
         alertScroll.setBorder(null);
         alertScroll.setOpaque(false);
         alertScroll.getViewport().setOpaque(false);
@@ -271,15 +277,16 @@ public class ControlRoomScreen extends JFrame {
         col.add(Box.createVerticalStrut(8));
 
         // Event log
-        JPanel logCard = card("📜 MISSION LOG");
+        JPanel logCard = card("MISSION LOG", Icons.Glyph.LOG);
         eventLog = new JTextArea();
         eventLog.setEditable(false);
-        eventLog.setFont(new Font("Consolas", Font.PLAIN, 11));
-        eventLog.setForeground(Theme.TEXT_SECONDARY);
+        eventLog.setFont(Theme.FONT_MONO);
+        eventLog.setForeground(Theme.TEXT_PRIMARY);
         eventLog.setBackground(Theme.GAUGE_BG);
-        eventLog.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
-        JScrollPane logScroll = new JScrollPane(eventLog);
-        logScroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER));
+        eventLog.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+        eventLog.setLineWrap(true);
+        eventLog.setWrapStyleWord(true);
+        JScrollPane logScroll = UiKit.scroll(eventLog);
         logCard.add(logScroll, BorderLayout.CENTER);
         col.add(logCard);
 
@@ -287,20 +294,24 @@ public class ControlRoomScreen extends JFrame {
     }
 
     private JPanel makeDeviceRow(GaugePanel gauge, JButton repairBtn) {
-        JPanel row = new JPanel(new BorderLayout(6, 0));
+        JPanel row = new JPanel(new BorderLayout(12, 0));
         row.setOpaque(false);
         row.add(gauge, BorderLayout.CENTER);
-        repairBtn.setPreferredSize(new Dimension(140, 28));
-        row.add(repairBtn, BorderLayout.EAST);
+        repairBtn.setPreferredSize(new Dimension(150, 34));
+        JPanel btnWrap = new JPanel(new GridBagLayout());
+        btnWrap.setOpaque(false);
+        btnWrap.add(repairBtn);
+        row.add(btnWrap, BorderLayout.EAST);
         return row;
     }
 
     // ── Bottom bar ────────────────────────────────────────────────────────────
     private JPanel buildBottomBar() {
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 14, 0));
         p.setOpaque(false);
+        p.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
 
-        JButton btnBack = ctrlButton("← New Mission", Theme.TEXT_SECONDARY);
+        JButton btnBack = ctrlButton("New Mission", Icons.Glyph.ARROW_LEFT, Theme.TEXT_SECONDARY);
         btnBack.addActionListener(e -> {
             simTimer.stop();
             new MissionDesignScreen().setVisible(true);
@@ -309,13 +320,24 @@ public class ControlRoomScreen extends JFrame {
         p.add(btnBack);
 
         JLabel info = label(
-            "Crop: " + cfg.cropType.icon + " " + cfg.cropType.displayName +
+            "Crop: " + cfg.cropType.displayName +
             "  |  Plants: " + cfg.cropCount +
             "  |  Automation: " + cfg.automationLevel + "%",
-            Theme.TEXT_SECONDARY, Theme.FONT_SMALL
+            Theme.TEXT_SECONDARY, Theme.FONT_BODY
         );
         p.add(info);
-        return p;
+
+        JButton btnHelp = ctrlButton("How to Play", Icons.Glyph.HELP, Theme.ACCENT_BLUE);
+        btnHelp.addActionListener(e -> {
+            simTimer.stop();                 // pause while reading
+            GuideDialog.show(this);
+            simTimer.start();
+        });
+        JPanel bar = new JPanel(new BorderLayout());
+        bar.setOpaque(false);
+        bar.add(p, BorderLayout.WEST);
+        bar.add(btnHelp, BorderLayout.EAST);
+        return bar;
     }
 
     // ── Simulation loop ───────────────────────────────────────────────────────
@@ -358,12 +380,16 @@ public class ControlRoomScreen extends JFrame {
 
         // Text labels
         Color tempColor = (sim.temperature < 15 || sim.temperature > 30) ? Theme.ACCENT_RED :
-                          (sim.temperature < 18 || sim.temperature > 26) ? Theme.ACCENT_YELLOW : Theme.ACCENT_GREEN;
+                          (sim.temperature < 18 || sim.temperature > 27) ? Theme.ACCENT_YELLOW : Theme.ACCENT_GREEN;
         lblTemp.setForeground(tempColor);
         lblTemp.setText(String.format("Temperature: %.1f°C  %s", sim.temperature,
-            sim.temperature < 15 ? "❄ TOO COLD" : sim.temperature > 30 ? "🔥 TOO HOT" : "✓ OK"));
+            sim.temperature < 15 ? "TOO COLD" : sim.temperature > 30 ? "TOO HOT"
+                : sim.temperature < 18 ? "COOL" : sim.temperature > 27 ? "WARM" : "OK"));
+        lblO2Tank.setText(String.format("O₂ Reserve Tanks: %.0f%%%s", sim.oxygenReserve * 100,
+            sim.oxygen < 0.25 && sim.oxygenReserve > 0 ? "  RELEASING" : ""));
+        lblO2Tank.setForeground(sim.oxygenReserve < 0.1 ? Theme.ACCENT_RED : Theme.ACCENT_BLUE);
         lblLightLevel.setText(String.format("Light Intensity: %.0f%%  %s", sim.lightLevel * 100,
-            sim.isInSunlight ? "☀ Solar" : "🔋 Battery-lit"));
+            sim.isInSunlight ? "Solar" : sim.batteryLevel > 0.05 ? "Battery-lit" : "BATTERY FLAT"));
         lblLightLevel.setForeground(sim.lightLevel < 0.3 ? Theme.ACCENT_RED : Theme.ACCENT_YELLOW);
 
         lblCropGrowth.setText(String.format("Growth: %.0f%%", sim.cropGrowth * 100));
@@ -374,7 +400,7 @@ public class ControlRoomScreen extends JFrame {
 
         orbitalClock.update(sim.orbitAngle, sim.isInSunlight, sim.missionDays);
         lblOrbitPhase.setText(String.format("Phase: %s  |  Light: %.0f%%  |  Battery: %.0f%%",
-            sim.isInSunlight ? "☀ Sunlit" : "🌑 Eclipse", sim.lightLevel * 100, sim.batteryLevel * 100));
+            sim.isInSunlight ? "Sunlit" : "Eclipse", sim.lightLevel * 100, sim.batteryLevel * 100));
 
         cropVisual.update(sim.cropGrowth, sim.cropHealth, sim.lightLevel, cfg.cropType, sim.harvestCount , sim.cropAlive);
 
@@ -383,20 +409,22 @@ public class ControlRoomScreen extends JFrame {
         AlertSystem.AlertLevel overall = AlertSystem.overallLevel(alerts);
 
         String statusText = switch (overall) {
-            case GREEN  -> "⬢ ALL SYSTEMS NOMINAL";
-            case YELLOW -> "⚠ DEGRADED SYSTEMS";
-            case RED    -> "🚨 LIFE SUPPORT RISK";
+            case GREEN  -> "ALL SYSTEMS NOMINAL";
+            case YELLOW -> "DEGRADED SYSTEMS";
+            case RED    -> "LIFE SUPPORT RISK";
         };
         lblMissionStatus.setText(statusText);
         lblMissionStatus.setForeground(Theme.alertColor(overall));
+        lblMissionStatus.setIcon(Icons.of(overall == AlertSystem.AlertLevel.GREEN ? Icons.Glyph.HEX : Icons.Glyph.ALERT,
+                                          Theme.alertColor(overall), 20));
 
         updateAlertPanel(alerts);
         updateEventLog();
 
         // Flash repair buttons when device is failed
-        btnRepairPump.setBackground(sim.pumpFailed ? Theme.ACCENT_RED : Theme.BG_CARD);
-        btnRepairRecycler.setBackground(sim.recyclerFailed ? Theme.ACCENT_RED : Theme.BG_CARD);
-        btnRepairLight.setBackground(sim.lightFailed ? Theme.ACCENT_RED : Theme.BG_CARD);
+        btnRepairPump.setAlert(sim.pumpFailed);
+        btnRepairRecycler.setAlert(sim.recyclerFailed);
+        btnRepairLight.setAlert(sim.lightFailed);
     }
 
     private void updateAlertPanel(List<AlertSystem.Alert> alerts) {
@@ -424,9 +452,9 @@ public class ControlRoomScreen extends JFrame {
                 for (int i = 0; i < shown; i++) {
                     AlertSystem.Alert a = alerts.get(i);
                     JLabel lbl = new JLabel("● " + a.message());
-                    lbl.setFont(Theme.FONT_SMALL);
+                    lbl.setFont(Theme.FONT_BODY);
                     lbl.setForeground(Theme.alertColor(a.level()));
-                    lbl.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
+                    lbl.setBorder(BorderFactory.createEmptyBorder(4, 6, 4, 6));
                     list.add(lbl);
                 }
                 list.revalidate();
@@ -453,18 +481,8 @@ public class ControlRoomScreen extends JFrame {
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
-    private JPanel card(String title) {
-        JPanel p = new JPanel(new BorderLayout(0, 6));
-        p.setBackground(Theme.BG_PANEL);
-        p.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(Theme.BORDER),
-            BorderFactory.createEmptyBorder(10, 10, 10, 10)
-        ));
-        JLabel t = new JLabel(title);
-        t.setFont(Theme.FONT_HEADER);
-        t.setForeground(Theme.ACCENT_BLUE);
-        p.add(t, BorderLayout.NORTH);
-        return p;
+    private JPanel card(String title, Icons.Glyph glyph) {
+        return new UiKit.Card(title, glyph, 8);
     }
 
     private JLabel label(String text, Color fg, Font font) {
@@ -474,17 +492,9 @@ public class ControlRoomScreen extends JFrame {
         return l;
     }
 
-    private JButton ctrlButton(String text, Color accent) {
-        JButton b = new JButton(text);
-        b.setFont(Theme.FONT_SMALL);
-        b.setBackground(Theme.BG_CARD);
-        b.setForeground(accent);
-        b.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(accent.darker()),
-            BorderFactory.createEmptyBorder(4, 10, 4, 10)
-        ));
-        b.setFocusPainted(false);
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+    private UiKit.FlatButton ctrlButton(String text, Icons.Glyph glyph, Color accent) {
+        UiKit.FlatButton b = new UiKit.FlatButton(text, Icons.of(glyph, accent, 15), accent);
+        b.setFont(Theme.FONT_BODY);
         return b;
     }
 }
